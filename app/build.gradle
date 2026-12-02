@@ -1,0 +1,76 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Optional release signing: create keystore.properties (see keystore.properties.example)
+def keystoreProps = new Properties()
+def keystoreFile = rootProject.file("keystore.properties")
+if (keystoreFile.exists()) {
+    keystoreFile.withInputStream { keystoreProps.load(it) }
+}
+
+android {
+    namespace 'com.bizpos.app'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.bizpos.app"
+        minSdk 24
+        targetSdk 34
+        versionCode 11
+        versionName "1.7.0"
+    }
+
+    signingConfigs {
+        // Same key on every machine and every GitHub build, so new APKs install over the old one
+        // without uninstalling. Keep app/billezz-fixed.jks safe: never change or lose it.
+        fixed {
+            storeFile file("billezz-fixed.jks")
+            storePassword "billezz123"
+            keyAlias "billezz"
+            keyPassword "billezz123"
+        }
+        if (keystoreFile.exists()) {
+            release {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Build > Build APK(s) produces app/build/outputs/apk/debug/app-debug.apk
+            signingConfig signingConfigs.fixed
+        }
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            // Signed with your key if keystore.properties exists, otherwise with the debug key
+            // so the release APK is still installable on your own devices.
+            signingConfig keystoreFile.exists() ? signingConfigs.release : signingConfigs.fixed
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig false
+    }
+
+    lint {
+        abortOnError false
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.webkit:webkit:1.11.0'
+    implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
+}
